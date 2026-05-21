@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Uniformes — Almacén</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: #e0dfd8;
+    --border2: #cccbc2;
+    --text: #1a1a18;
+    --text2: #6b6b62;
+    --text3: #9a9a90;
+    --accent: #2d5a3d;
+    --accent-light: #e8f0ea;
+    --accent2: #1e3d2a;
+    --info: #1c4b8a;
+    --info-light: #e8eef8;
+    --warn: #7a4f10;
+    --warn-light: #fdf3e3;
+    --danger: #8a1c1c;
+    --danger-light: #fde8e8;
+    --success: #1a5c35;
+    --success-light: #e8f5ec;
+    --mono: 'DM Mono', monospace;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+  
+  /* LAYOUT */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar { width: 220px; min-width: 220px; background: var(--accent2); display: flex; flex-direction: column; overflow: hidden; }
+  .main { flex: 1; overflow: auto; }
+
+  /* SIDEBAR */
+  .logo { padding: 1.5rem 1.25rem 1rem; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .logo-title { font-size: 16px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 8px; }
+  .logo-sub { font-size: 11px; color: rgba(255,255,255,.45); margin-top: 3px; font-family: var(--mono); letter-spacing: .04em; }
+  .nav-section { padding: .75rem 0; }
+  .nav-label { font-size: 10px; font-family: var(--mono); letter-spacing: .1em; color: rgba(255,255,255,.3); padding: .25rem 1.25rem .5rem; text-transform: uppercase; }
+  .nav-btn { display: flex; align-items: center; gap: 10px; padding: .55rem 1.25rem; font-size: 13px; font-family: 'DM Sans', sans-serif; font-weight: 400; color: rgba(255,255,255,.6); background: transparent; border: none; width: 100%; text-align: left; cursor: pointer; transition: all .15s; border-left: 3px solid transparent; }
+  .nav-btn i { font-size: 16px; }
+  .nav-btn:hover { background: rgba(255,255,255,.07); color: rgba(255,255,255,.9); }
+  .nav-btn.active { background: rgba(255,255,255,.12); color: #fff; border-left-color: #7dc98f; font-weight: 500; }
+  .sidebar-footer { margin-top: auto; padding: .75rem 0; border-top: 1px solid rgba(255,255,255,.08); }
+
+  /* PAGES */
+  .page-wrap { padding: 2rem; min-height: 100%; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 2rem; }
+  .page-title { font-size: 22px; font-weight: 600; }
+  .page-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: .45rem .9rem; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface); color: var(--text); font-size: 13px; font-family: 'DM Sans', sans-serif; font-weight: 500; cursor: pointer; transition: all .15s; white-space: nowrap; }
+  .btn:hover { background: var(--surface2); }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--accent); border-color: var(--accent2); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-danger { background: var(--danger-light); border-color: #f0b0b0; color: var(--danger); }
+  .btn-danger:hover { background: #fad0d0; }
+  .btn-sm { padding: .25rem .6rem; font-size: 12px; }
+  .btn-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 1.75rem; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.25rem; }
+  .kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+  .kpi-label { font-size: 12px; color: var(--text2); font-weight: 500; letter-spacing: .02em; }
+  .kpi-icon { width: 34px; height: 34px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .kpi-val { font-size: 26px; font-weight: 600; font-family: var(--mono); }
+  .kpi-val.green { color: var(--accent); }
+  .kpi-val.blue { color: var(--info); }
+  .kpi-val.orange { color: var(--warn); }
+  .kpi-val.red { color: var(--danger); }
+  .kpi-icon.green { background: var(--accent-light); color: var(--accent); }
+  .kpi-icon.blue { background: var(--info-light); color: var(--info); }
+  .kpi-icon.orange { background: var(--warn-light); color: var(--warn); }
+  .kpi-icon.red { background: var(--danger-light); color: var(--danger); }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.25rem; }
+  .card-header { padding: .9rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; color: var(--text); }
+  .card-body { padding: 1.25rem; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+
+  /* TABLE */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { background: var(--bg); padding: .6rem 1rem; text-align: left; font-size: 11px; font-weight: 600; color: var(--text2); letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody td { padding: .6rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface2); }
+
+  /* BADGES */
+  .badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; font-family: var(--mono); white-space: nowrap; }
+  .badge.green { background: var(--accent-light); color: var(--accent); }
+  .badge.blue { background: var(--info-light); color: var(--info); }
+  .badge.orange { background: var(--warn-light); color: var(--warn); }
+  .badge.red { background: var(--danger-light); color: var(--danger); }
+  .badge.gray { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+
+  /* FORMS */
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(20,30,20,.45); z-index: 500; align-items: center; justify-content: center; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border2); width: 540px; max-width: 96vw; max-height: 92vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.18); }
+  .modal-head { padding: 1.25rem 1.5rem 1rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-head h3 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .modal-body { padding: 1.25rem 1.5rem; }
+  .modal-foot { padding: .9rem 1.5rem; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; background: var(--bg); border-radius: 0 0 var(--radius) var(--radius); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .fg { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .fg.full { grid-column: 1/-1; }
+  .fg label { font-size: 11px; font-weight: 600; color: var(--text2); letter-spacing: .04em; text-transform: uppercase; }
+  .fg input, .fg select, .fg textarea { padding: .5rem .75rem; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px; font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); width: 100%; transition: border-color .15s; }
+  .fg input:focus, .fg select:focus { outline: none; border-color: var(--accent); }
+  .fg input[readonly] { background: var(--surface2); color: var(--text2); }
+  .stock-hint { padding: .6rem .85rem; border-radius: var(--radius-sm); background: var(--surface2); border: 1px solid var(--border); font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+  /* SEARCHBAR */
+  .searchbar { display: flex; gap: 8px; align-items: center; margin-bottom: 1rem; }
+  .searchbar input { padding: .45rem .75rem; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px; font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); width: 280px; }
+  .searchbar input:focus { outline: none; border-color: var(--accent); }
+  .searchbar select { padding: .45rem .75rem; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px; font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); }
+
+  /* ALERTS */
+  .alert { padding: .75rem 1rem; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .alert.success { background: var(--success-light); color: var(--success); border: 1px solid #b0dfbf; }
+  .alert.warning { background: var(--warn-light); color: var(--warn); border: 1px solid #f0d090; }
+  .alert.danger { background: var(--danger-light); color: var(--danger); border: 1px solid #f0b0b0; }
+  .empty-state { padding: 2.5rem; text-align: center; color: var(--text3); font-size: 13px; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+
+  /* KARDEX SUMMARY */
+  .ag-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
+  .ag-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; }
+  .ag-stat-label { font-size: 11px; color: var(--text2); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px; }
+  .ag-stat-val { font-size: 18px; font-weight: 600; }
+
+  /* LOTE CARDS */
+  .lote-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: .85rem 1rem; margin-bottom: .6rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .lote-info { flex: 1; }
+  .lote-name { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text); }
+  .lote-meta { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .lote-bar-wrap { width: 100px; }
+  .lote-bar-bg { height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .lote-bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s; }
+  .lote-pct { font-size: 11px; color: var(--text2); margin-top: 3px; text-align: right; font-family: var(--mono); }
+
+  /* TOAST */
+  #toast { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast-item { background: var(--text); color: #fff; padding: .65rem 1rem; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; gap: 8px; animation: slideIn .25s ease; box-shadow: 0 4px 20px rgba(0,0,0,.2); }
+  @keyframes slideIn { from { transform: translateX(60px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+  /* CONFIG / LISTAS */
+  .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
+  .tag-item { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 20px; font-size: 13px; font-family: var(--mono); }
+  .tag-item button { background: none; border: none; cursor: pointer; color: var(--text3); padding: 0; line-height: 1; font-size: 14px; display: flex; align-items: center; }
+  .tag-item button:hover { color: var(--danger); }
+  .tag-add { display: flex; gap: 8px; align-items: center; }
+  .tag-add input { padding: .45rem .75rem; border: 1px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px; font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); flex: 1; max-width: 260px; }
+  .tag-add input:focus { outline: none; border-color: var(--accent); }
+
+  /* EDIT BTN */
+  .btn-edit { background: var(--info-light); border-color: #b0c8f0; color: var(--info); }
+  .btn-edit:hover { background: #d0e0f8; }
+  .action-btns { display: flex; gap: 4px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-title"><i class="ti ti-package"></i> Uniformes</div>
+    <div class="logo-sub">Control de almacén</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Principal</div>
+    <button class="nav-btn active" onclick="nav('dash')" data-page="dash"><i class="ti ti-layout-dashboard"></i> Dashboard</button>
+    <button class="nav-btn" onclick="nav('ingresos')" data-page="ingresos"><i class="ti ti-package-import"></i> Ingresos</button>
+    <button class="nav-btn" onclick="nav('salidas')" data-page="salidas"><i class="ti ti-package-export"></i> Salidas</button>
+    <button class="nav-btn" onclick="nav('stock')" data-page="stock"><i class="ti ti-stack-2"></i> Stock</button>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Gestión</div>
+    <button class="nav-btn" onclick="nav('agentes')" data-page="agentes"><i class="ti ti-users"></i> Agentes</button>
+    <button class="nav-btn" onclick="nav('lotes')" data-page="lotes"><i class="ti ti-layers-intersect"></i> Lotes</button>
+    <button class="nav-btn" onclick="nav('config')" data-page="config"><i class="ti ti-settings"></i> Configuración</button>
+  </div>
+  <div class="sidebar-footer">
+    <button class="nav-btn" onclick="exportExcelGeneral()"><i class="ti ti-file-spreadsheet"></i> Exportar Excel</button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+<div class="page-wrap">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dash">
+  <div class="page-header">
+    <div><div class="page-title">Dashboard</div><div class="page-sub" id="fechaHoy"></div></div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="openModal('ing')"><i class="ti ti-package-import"></i> Registrar ingreso</button>
+      <button class="btn btn-primary" onclick="openModal('sal')"><i class="ti ti-package-export"></i> Registrar salida</button>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="ti ti-package-import"></i> Últimos ingresos</div></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>Lote</th><th>Uniforme</th><th>Cant.</th></tr></thead><tbody id="tbl-ult-ing"></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="ti ti-package-export"></i> Últimas salidas</div></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>Lote</th><th>Agente</th><th>Cant.</th></tr></thead><tbody id="tbl-ult-sal"></tbody></table></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><i class="ti ti-alert-triangle"></i> Alertas de stock bajo (≤ 3 unidades)</div></div>
+    <div class="card-body" id="stock-alerta"></div>
+  </div>
+</div>
+
+<!-- INGRESOS -->
+<div class="page" id="page-ingresos">
+  <div class="page-header">
+    <div><div class="page-title">Ingresos al almacén</div><div class="page-sub">Registro de todos los ingresos por lote</div></div>
+    <div class="btn-group">
+      <button class="btn" onclick="exportExcelIngresos()"><i class="ti ti-file-spreadsheet"></i> Exportar Excel</button>
+      <button class="btn btn-primary" onclick="openModal('ing')"><i class="ti ti-plus"></i> Nuevo ingreso</button>
+    </div>
+  </div>
+  <div class="searchbar">
+    <input type="text" placeholder="Buscar por lote, uniforme, proveedor..." id="searchIng" oninput="renderIngresos()">
+    <button class="btn" onclick="document.getElementById('searchIng').value='';renderIngresos()"><i class="ti ti-x"></i> Limpiar</button>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table><thead><tr><th>#</th><th>Fecha</th><th>Lote</th><th>Uniforme</th><th>Talla</th><th>Color</th><th>Cant.</th><th>Proveedor</th><th>Documento</th><th>Obs.</th><th></th></tr></thead>
+      <tbody id="tbl-ingresos"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- SALIDAS -->
+<div class="page" id="page-salidas">
+  <div class="page-header">
+    <div><div class="page-title">Salidas del almacén</div><div class="page-sub">Registro de entregas a agentes</div></div>
+    <div class="btn-group">
+      <button class="btn" onclick="exportExcelSalidas()"><i class="ti ti-file-spreadsheet"></i> Exportar Excel</button>
+      <button class="btn btn-primary" onclick="openModal('sal')"><i class="ti ti-plus"></i> Nueva salida</button>
+    </div>
+  </div>
+  <div class="searchbar">
+    <input type="text" placeholder="Buscar por agente, lote, uniforme..." id="searchSal" oninput="renderSalidas()">
+    <select id="filterLoteSal" onchange="renderSalidas()">
+      <option value="">Todos los lotes</option>
+    </select>
+    <button class="btn" onclick="document.getElementById('searchSal').value='';document.getElementById('filterLoteSal').value='';renderSalidas()"><i class="ti ti-x"></i> Limpiar</button>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table><thead><tr><th>#</th><th>Fecha</th><th>Lote salida</th><th>Agente</th><th>Uniforme</th><th>Talla</th><th>Color</th><th>Cant.</th><th>Área</th><th>Lote origen</th><th></th></tr></thead>
+      <tbody id="tbl-salidas"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- STOCK -->
+<div class="page" id="page-stock">
+  <div class="page-header">
+    <div><div class="page-title">Stock disponible</div><div class="page-sub">Calculado en tiempo real cruzando ingresos y salidas</div></div>
+    <button class="btn" onclick="renderStock()"><i class="ti ti-refresh"></i> Actualizar</button>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table><thead><tr><th>Uniforme</th><th>Talla</th><th>Color</th><th>Ingresos</th><th>Salidas</th><th>Disponible</th><th>Estado</th></tr></thead>
+      <tbody id="tbl-stock"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- AGENTES -->
+<div class="page" id="page-agentes">
+  <div class="page-header">
+    <div><div class="page-title">Kardex por agente</div><div class="page-sub">Historial de dotación individual</div></div>
+    <div class="btn-group">
+      <button class="btn" onclick="exportKardexExcel()"><i class="ti ti-file-spreadsheet"></i> Exportar Kardex</button>
+      <button class="btn btn-primary" onclick="openModal('agente')"><i class="ti ti-user-plus"></i> Nuevo agente</button>
+    </div>
+  </div>
+  <div class="searchbar">
+    <select id="selectAgente" onchange="renderKardex()" style="width:280px">
+      <option value="">Selecciona un agente...</option>
+    </select>
+  </div>
+  <div id="kardex-info"></div>
+  <div class="card" style="display:none" id="kardex-table-wrap">
+    <div class="tbl-wrap">
+      <table><thead><tr><th>Fecha</th><th>Lote salida</th><th>Uniforme</th><th>Talla</th><th>Color</th><th>Cant.</th><th>Área</th><th>Lote origen</th><th>Obs.</th></tr></thead>
+      <tbody id="tbl-kardex"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- LOTES -->
+<div class="page" id="page-lotes">
+  <div class="page-header">
+    <div><div class="page-title">Trazabilidad de lotes</div><div class="page-sub">Control de uso por lote de ingreso</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="ti ti-package-import"></i> Lotes de ingreso</div></div>
+      <div class="card-body" id="lotes-ing"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="ti ti-package-export"></i> Lotes de salida</div></div>
+      <div class="card-body" id="lotes-sal"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURACIÓN -->
+<div class="page" id="page-config">
+  <div class="page-header">
+    <div><div class="page-title">Configuración de listas</div><div class="page-sub">Administra los tipos de uniforme y tallas disponibles</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="ti ti-shirt"></i> Tipos de uniforme</div></div>
+      <div class="card-body">
+        <div class="tag-list" id="list-tipos"></div>
+        <div class="tag-add">
+          <input type="text" id="new-tipo" placeholder="Ej: Zapatos de seguridad" onkeydown="if(event.key==='Enter')addTipo()">
+          <button class="btn btn-primary btn-sm" onclick="addTipo()"><i class="ti ti-plus"></i> Agregar</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title"><i class="ti ti-ruler-measure"></i> Tallas</div></div>
+      <div class="card-body">
+        <div class="tag-list" id="list-tallas"></div>
+        <div class="tag-add">
+          <input type="text" id="new-talla" placeholder="Ej: XXXL" onkeydown="if(event.key==='Enter')addTalla()">
+          <button class="btn btn-primary btn-sm" onclick="addTalla()"><i class="ti ti-plus"></i> Agregar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end page-wrap -->
+</main>
+</div><!-- end app -->
+
+<!-- MODALES -->
+
+<!-- MODAL INGRESO -->
+<div class="modal-backdrop" id="modal-ing">
+<div class="modal">
+  <div class="modal-head">
+    <h3 id="modal-ing-title"><i class="ti ti-package-import"></i> Registrar ingreso al almacén</h3>
+    <button class="btn btn-sm" onclick="closeModal('ing')"><i class="ti ti-x"></i></button>
+  </div>
+  <div class="modal-body">
+    <div class="row2">
+      <div class="fg"><label>Fecha *</label><input type="date" id="ing-fecha"></div>
+      <div class="fg"><label>N° Lote *</label><input type="text" id="ing-lote" placeholder="LOTE-001"></div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>Tipo de uniforme *</label>
+        <select id="ing-tipo"></select>
+      </div>
+      <div class="fg"><label>Talla *</label>
+        <select id="ing-talla"></select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>Color</label><input type="text" id="ing-color" placeholder="Azul marino"></div>
+      <div class="fg"><label>Cantidad *</label><input type="number" id="ing-cant" min="1" value="1"></div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>Proveedor / Origen</label><input type="text" id="ing-prov" placeholder="Nombre del proveedor"></div>
+      <div class="fg"><label>N° Documento / Guía</label><input type="text" id="ing-doc" placeholder="GR-2025-001"></div>
+    </div>
+    <div class="fg"><label>Observaciones</label><input type="text" id="ing-obs" placeholder="Opcional"></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeModal('ing')">Cancelar</button>
+    <button class="btn btn-primary" onclick="saveIngreso()"><i class="ti ti-check"></i> Guardar ingreso</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL SALIDA -->
+<div class="modal-backdrop" id="modal-sal">
+<div class="modal">
+  <div class="modal-head">
+    <h3 id="modal-sal-title"><i class="ti ti-package-export"></i> Registrar salida del almacén</h3>
+    <button class="btn btn-sm" onclick="closeModal('sal')"><i class="ti ti-x"></i></button>
+  </div>
+  <div class="modal-body">
+    <div class="row2">
+      <div class="fg"><label>Fecha *</label><input type="date" id="sal-fecha"></div>
+      <div class="fg"><label>N° Lote de salida *</label><input type="text" id="sal-lote" placeholder="SAL-001"></div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>Agente *</label>
+        <select id="sal-agcod" onchange="autoFillAgente()">
+          <option value="">Seleccionar agente...</option>
+        </select>
+      </div>
+      <div class="fg"><label>Nombre (auto)</label><input type="text" id="sal-agnombre" readonly placeholder="Se completa automático"></div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>Tipo de uniforme *</label>
+        <select id="sal-tipo" onchange="calcStockDisp()"></select>
+      </div>
+      <div class="fg"><label>Talla *</label>
+        <select id="sal-talla" onchange="calcStockDisp()"></select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>Color</label><input type="text" id="sal-color" placeholder="Azul marino" oninput="calcStockDisp()"></div>
+      <div class="fg"><label>Cantidad *</label><input type="number" id="sal-cant" min="1" value="1"></div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>Área / Puesto</label><input type="text" id="sal-area" placeholder="Seguridad Norte"></div>
+      <div class="fg"><label>Lote ingreso referencia</label><input type="text" id="sal-loteing" placeholder="LOTE-001"></div>
+    </div>
+    <div class="fg"><label>Observaciones / Firma</label><input type="text" id="sal-obs" placeholder="Opcional"></div>
+    <div class="stock-hint" id="stock-disp-hint">Selecciona uniforme y talla para ver el stock disponible</div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeModal('sal')">Cancelar</button>
+    <button class="btn btn-primary" onclick="saveSalida()"><i class="ti ti-check"></i> Guardar salida</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL AGENTE -->
+<div class="modal-backdrop" id="modal-agente">
+<div class="modal">
+  <div class="modal-head">
+    <h3><i class="ti ti-user-plus"></i> Registrar nuevo agente</h3>
+    <button class="btn btn-sm" onclick="closeModal('agente')"><i class="ti ti-x"></i></button>
+  </div>
+  <div class="modal-body">
+    <div class="row2">
+      <div class="fg"><label>Código agente *</label><input type="text" id="ag-cod" placeholder="AG-005"></div>
+      <div class="fg"><label>Nombre completo *</label><input type="text" id="ag-nombre" placeholder="Nombre y apellido"></div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>DNI / Documento</label><input type="text" id="ag-dni" placeholder="12345678"></div>
+      <div class="fg"><label>Área / Puesto</label><input type="text" id="ag-area" placeholder="Seguridad Norte"></div>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" onclick="closeModal('agente')">Cancelar</button>
+    <button class="btn btn-primary" onclick="saveAgente()"><i class="ti ti-check"></i> Guardar agente</button>
+  </div>
+</div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ─── BASE DE DATOS EN MEMORIA ────────────────────────────────────────────────
+let DB = {
+  tipos: ['Camisa Manga Larga','Camisa Manga Corta','Pantalón Drill','Pantalón Jean','Chaleco Reflectivo','Chaqueta','Gorra Corporativa','Polo','Otro'],
+  tallas: ['XS','S','M','L','XL','XXL','28','30','32','34','36','38','U'],
+  ingresos: [
+    {id:1,fecha:'2025-05-01',lote:'LOTE-001',tipo:'Camisa Manga Larga',talla:'M',color:'Azul marino',cant:10,proveedor:'Uniformes SAC',doc:'GR-20250501-001',obs:'Ingreso inicial temporada'},
+    {id:2,fecha:'2025-05-01',lote:'LOTE-001',tipo:'Pantalón Drill',talla:'32',color:'Negro',cant:10,proveedor:'Uniformes SAC',doc:'GR-20250501-001',obs:''},
+    {id:3,fecha:'2025-05-10',lote:'LOTE-002',tipo:'Camisa Manga Larga',talla:'L',color:'Azul marino',cant:8,proveedor:'TextilPro EIRL',doc:'GR-20250510-003',obs:'Urgente'},
+    {id:4,fecha:'2025-05-10',lote:'LOTE-002',tipo:'Chaleco Reflectivo',talla:'XL',color:'Naranja',cant:15,proveedor:'TextilPro EIRL',doc:'GR-20250510-003',obs:''},
+    {id:5,fecha:'2025-05-15',lote:'LOTE-003',tipo:'Gorra Corporativa',talla:'U',color:'Azul marino',cant:20,proveedor:'Bordados Andes',doc:'GR-20250515-007',obs:'Con logo bordado'}
+  ],
+  salidas: [
+    {id:1,fecha:'2025-05-08',lote:'SAL-001',agCod:'AG-001',agNombre:'Carlos Pérez',tipo:'Camisa Manga Larga',talla:'M',color:'Azul marino',cant:1,area:'Seguridad Norte',loteIng:'LOTE-001',obs:'Conforme'},
+    {id:2,fecha:'2025-05-08',lote:'SAL-001',agCod:'AG-001',agNombre:'Carlos Pérez',tipo:'Pantalón Drill',talla:'32',color:'Negro',cant:1,area:'Seguridad Norte',loteIng:'LOTE-001',obs:''},
+    {id:3,fecha:'2025-05-09',lote:'SAL-002',agCod:'AG-002',agNombre:'María López',tipo:'Camisa Manga Larga',talla:'L',color:'Azul marino',cant:1,area:'Seguridad Sur',loteIng:'LOTE-001',obs:''},
+    {id:4,fecha:'2025-05-11',lote:'SAL-003',agCod:'AG-003',agNombre:'José Ramírez',tipo:'Chaleco Reflectivo',talla:'XL',color:'Naranja',cant:2,area:'Operaciones',loteIng:'LOTE-002',obs:'Dotación doble'},
+    {id:5,fecha:'2025-05-16',lote:'SAL-004',agCod:'AG-004',agNombre:'Ana Torres',tipo:'Gorra Corporativa',talla:'U',color:'Azul marino',cant:3,area:'Recepción',loteIng:'LOTE-003',obs:''}
+  ],
+  agentes: [
+    {cod:'AG-001',nombre:'Carlos Pérez',dni:'41234567',area:'Seguridad Norte'},
+    {cod:'AG-002',nombre:'María López',dni:'42345678',area:'Seguridad Sur'},
+    {cod:'AG-003',nombre:'José Ramírez',dni:'43456789',area:'Operaciones'},
+    {cod:'AG-004',nombre:'Ana Torres',dni:'44567890',area:'Recepción'}
+  ],
+  nextIng: 6,
+  nextSal: 6
+};
+
+// Persistencia en localStorage
+function saveDB() { try { localStorage.setItem('uniformes_db', JSON.stringify(DB)); } catch(e){} }
+function loadDB() { try { const d = localStorage.getItem('uniformes_db'); if(d) DB = JSON.parse(d); } catch(e){} }
+loadDB();
+
+// ─── ESTADO DE EDICIÓN ────────────────────────────────────────────────────────
+let editingIngId = null;
+let editingSalId = null;
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function fmtDate(s) { if(!s) return '—'; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; }
+function today() { return new Date().toISOString().split('T')[0]; }
+function genLoteIng() { const n = DB.ingresos.reduce((a,x) => Math.max(a, parseInt(x.lote.replace('LOTE-',''))||0), 0)+1; return 'LOTE-'+String(n).padStart(3,'0'); }
+function genLoteSal() { const n = DB.salidas.reduce((a,x) => Math.max(a, parseInt(x.lote.replace('SAL-',''))||0), 0)+1; return 'SAL-'+String(n).padStart(3,'0'); }
+
+function toast(msg, type='ok') {
+  const el = document.createElement('div');
+  el.className = 'toast-item';
+  const icon = type==='ok'?'ti-check':type==='err'?'ti-alert-circle':'ti-info-circle';
+  el.innerHTML = `<i class="ti ${icon}"></i> ${msg}`;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+function getStock() {
+  const map = {};
+  DB.ingresos.forEach(r => {
+    const k = `${r.tipo}|${r.talla}|${r.color}`;
+    if(!map[k]) map[k] = {tipo:r.tipo, talla:r.talla, color:r.color, ing:0, sal:0};
+    map[k].ing += r.cant;
+  });
+  DB.salidas.forEach(r => {
+    const k = `${r.tipo}|${r.talla}|${r.color}`;
+    if(!map[k]) map[k] = {tipo:r.tipo, talla:r.talla, color:r.color, ing:0, sal:0};
+    map[k].sal += r.cant;
+  });
+  return Object.values(map);
+}
+
+// ─── NAVEGACIÓN ──────────────────────────────────────────────────────────────
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const btn = document.querySelector(`[data-page="${page}"]`);
+  if(btn) btn.classList.add('active');
+  if(page==='dash') renderDash();
+  if(page==='ingresos') renderIngresos();
+  if(page==='salidas') { renderSalidas(); updateLoteFilter(); }
+  if(page==='stock') renderStock();
+  if(page==='agentes') updateAgenteSelect();
+  if(page==='lotes') renderLotes();
+  if(page==='config') renderConfig();
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function renderDash() {
+  const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const months = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const now = new Date();
+  document.getElementById('fechaHoy').textContent = `${days[now.getDay()]}, ${now.getDate()} de ${months[now.getMonth()]} de ${now.getFullYear()}`;
+
+  const stock = getStock();
+  const totalStock = stock.reduce((a,x) => a+(x.ing-x.sal), 0);
+  const bajos = stock.filter(x => (x.ing-x.sal) <= 3);
+  const hoy = today();
+  const ingHoy = DB.ingresos.filter(x => x.fecha===hoy).reduce((a,x) => a+x.cant, 0);
+  const salHoy = DB.salidas.filter(x => x.fecha===hoy).reduce((a,x) => a+x.cant, 0);
+
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi">
+      <div class="kpi-top"><div class="kpi-label">Ingresos hoy</div><div class="kpi-icon blue"><i class="ti ti-package-import"></i></div></div>
+      <div class="kpi-val blue">${ingHoy}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-top"><div class="kpi-label">Salidas hoy</div><div class="kpi-icon green"><i class="ti ti-package-export"></i></div></div>
+      <div class="kpi-val green">${salHoy}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-top"><div class="kpi-label">Stock total</div><div class="kpi-icon orange"><i class="ti ti-stack-2"></i></div></div>
+      <div class="kpi-val orange">${totalStock}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-top"><div class="kpi-label">Bajo mínimo</div><div class="kpi-icon red"><i class="ti ti-alert-triangle"></i></div></div>
+      <div class="kpi-val red">${bajos.length}</div>
+    </div>`;
+
+  const ultIng = [...DB.ingresos].reverse().slice(0,6);
+  document.getElementById('tbl-ult-ing').innerHTML = ultIng.length
+    ? ultIng.map(r=>`<tr><td>${fmtDate(r.fecha)}</td><td><span class="badge blue">${r.lote}</span></td><td>${r.tipo} <span class="mono">${r.talla}</span></td><td><b>${r.cant}</b></td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty-state">Sin registros</td></tr>';
+
+  const ultSal = [...DB.salidas].reverse().slice(0,6);
+  document.getElementById('tbl-ult-sal').innerHTML = ultSal.length
+    ? ultSal.map(r=>`<tr><td>${fmtDate(r.fecha)}</td><td><span class="badge green">${r.lote}</span></td><td>${r.agNombre}</td><td><b>${r.cant}</b></td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty-state">Sin registros</td></tr>';
+
+  document.getElementById('stock-alerta').innerHTML = bajos.length
+    ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${bajos.map(x=>{const d=x.ing-x.sal;return`<span class="badge ${d===0?'red':'orange'}">${x.tipo} ${x.talla} — ${d} uds.</span>`;}).join('')}</div>`
+    : '<div class="alert success"><i class="ti ti-circle-check"></i> Todo el stock está en niveles adecuados.</div>';
+}
+
+// ─── INGRESOS ─────────────────────────────────────────────────────────────────
+function renderIngresos() {
+  const q = (document.getElementById('searchIng').value||'').toLowerCase();
+  const rows = DB.ingresos.filter(r => !q || `${r.lote} ${r.tipo} ${r.proveedor} ${r.doc} ${r.color}`.toLowerCase().includes(q));
+  document.getElementById('tbl-ingresos').innerHTML = rows.length
+    ? rows.map(r=>`<tr>
+        <td class="mono" style="color:var(--text3)">${r.id}</td>
+        <td>${fmtDate(r.fecha)}</td>
+        <td><span class="badge blue">${r.lote}</span></td>
+        <td><b>${r.tipo}</b></td>
+        <td class="mono">${r.talla}</td>
+        <td>${r.color}</td>
+        <td><b>${r.cant}</b></td>
+        <td>${r.proveedor}</td>
+        <td class="mono" style="font-size:11px;color:var(--text2)">${r.doc}</td>
+        <td style="color:var(--text2);font-size:12px">${r.obs||'—'}</td>
+        <td><div class="action-btns">
+          <button class="btn btn-sm btn-edit" onclick="editIngreso(${r.id})" title="Editar"><i class="ti ti-pencil"></i></button>
+          <button class="btn btn-sm btn-danger" onclick="delIngreso(${r.id})" title="Eliminar"><i class="ti ti-trash"></i></button>
+        </div></td>
+      </tr>`).join('')
+    : '<tr><td colspan="11" class="empty-state">No se encontraron registros</td></tr>';
+}
+
+// ─── SALIDAS ──────────────────────────────────────────────────────────────────
+function renderSalidas() {
+  const q = (document.getElementById('searchSal').value||'').toLowerCase();
+  const fl = document.getElementById('filterLoteSal').value;
+  const rows = DB.salidas.filter(r => (!q||`${r.lote} ${r.agNombre} ${r.agCod} ${r.tipo} ${r.area}`.toLowerCase().includes(q)) && (!fl||r.lote===fl));
+  document.getElementById('tbl-salidas').innerHTML = rows.length
+    ? rows.map(r=>`<tr>
+        <td class="mono" style="color:var(--text3)">${r.id}</td>
+        <td>${fmtDate(r.fecha)}</td>
+        <td><span class="badge green">${r.lote}</span></td>
+        <td><b>${r.agNombre}</b> <span class="mono" style="color:var(--text3)">${r.agCod}</span></td>
+        <td>${r.tipo}</td>
+        <td class="mono">${r.talla}</td>
+        <td>${r.color}</td>
+        <td><b>${r.cant}</b></td>
+        <td style="font-size:12px;color:var(--text2)">${r.area}</td>
+        <td><span class="badge blue" style="font-size:10px">${r.loteIng}</span></td>
+        <td><div class="action-btns">
+          <button class="btn btn-sm btn-edit" onclick="editSalida(${r.id})" title="Editar"><i class="ti ti-pencil"></i></button>
+          <button class="btn btn-sm btn-danger" onclick="delSalida(${r.id})" title="Eliminar"><i class="ti ti-trash"></i></button>
+        </div></td>
+      </tr>`).join('')
+    : '<tr><td colspan="11" class="empty-state">No se encontraron registros</td></tr>';
+}
+
+function updateLoteFilter() {
+  const lotes = [...new Set(DB.salidas.map(r => r.lote))];
+  const sel = document.getElementById('filterLoteSal');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Todos los lotes</option>' + lotes.map(l=>`<option value="${l}"${l===cur?' selected':''}>${l}</option>`).join('');
+}
+
+// ─── STOCK ────────────────────────────────────────────────────────────────────
+function renderStock() {
+  const rows = getStock();
+  document.getElementById('tbl-stock').innerHTML = rows.length
+    ? rows.map(r => {
+        const d = r.ing - r.sal;
+        const badge = d===0 ? '<span class="badge red">Sin stock</span>' : d<=3 ? '<span class="badge orange">Reponer</span>' : '<span class="badge green">OK</span>';
+        return `<tr><td><b>${r.tipo}</b></td><td class="mono">${r.talla}</td><td>${r.color}</td><td>${r.ing}</td><td>${r.sal}</td><td><b style="font-size:16px">${d}</b></td><td>${badge}</td></tr>`;
+      }).join('')
+    : '<tr><td colspan="7" class="empty-state">Sin datos de stock</td></tr>';
+}
+
+// ─── AGENTES ─────────────────────────────────────────────────────────────────
+function updateAgenteSelect() {
+  const sel = document.getElementById('selectAgente');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Selecciona un agente...</option>' + DB.agentes.map(a=>`<option value="${a.cod}"${a.cod===cur?' selected':''}>${a.nombre} (${a.cod})</option>`).join('');
+  if(cur) renderKardex();
+}
+
+function renderKardex() {
+  const cod = document.getElementById('selectAgente').value;
+  const wrap = document.getElementById('kardex-table-wrap');
+  const info = document.getElementById('kardex-info');
+  if(!cod) { wrap.style.display='none'; info.innerHTML=''; return; }
+  const ag = DB.agentes.find(a => a.cod===cod);
+  const rows = DB.salidas.filter(r => r.agCod===cod);
+  const total = rows.reduce((a,r) => a+r.cant, 0);
+  const tiposEntregados = [...new Set(rows.map(r=>r.tipo))].length;
+
+  info.innerHTML = `<div class="ag-summary">
+    <div class="ag-stat"><div class="ag-stat-label">Agente</div><div class="ag-stat-val">${ag.nombre}</div></div>
+    <div class="ag-stat"><div class="ag-stat-label">Área</div><div class="ag-stat-val" style="font-size:14px">${ag.area}</div></div>
+    <div class="ag-stat"><div class="ag-stat-label">Total ítems entregados</div><div class="ag-stat-val">${total} <span style="font-size:13px;color:var(--text2)">(${tiposEntregados} tipo${tiposEntregados!==1?'s':''})</span></div></div>
+  </div>`;
+
+  wrap.style.display = 'block';
+  document.getElementById('tbl-kardex').innerHTML = rows.length
+    ? rows.map(r=>`<tr>
+        <td>${fmtDate(r.fecha)}</td>
+        <td><span class="badge green">${r.lote}</span></td>
+        <td>${r.tipo}</td>
+        <td class="mono">${r.talla}</td>
+        <td>${r.color}</td>
+        <td><b>${r.cant}</b></td>
+        <td style="font-size:12px;color:var(--text2)">${r.area}</td>
+        <td><span class="badge blue" style="font-size:10px">${r.loteIng}</span></td>
+        <td style="font-size:12px;color:var(--text2)">${r.obs||'—'}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="9" class="empty-state">Sin salidas registradas para este agente</td></tr>';
+}
+
+// ─── LOTES ────────────────────────────────────────────────────────────────────
+function renderLotes() {
+  const lotesIng = [...new Set(DB.ingresos.map(r => r.lote))];
+  document.getElementById('lotes-ing').innerHTML = lotesIng.length
+    ? lotesIng.map(l => {
+        const ing = DB.ingresos.filter(r=>r.lote===l).reduce((a,r)=>a+r.cant,0);
+        const sal = DB.salidas.filter(r=>r.loteIng===l).reduce((a,r)=>a+r.cant,0);
+        const pct = ing>0 ? Math.round((sal/ing)*100) : 0;
+        const fecha = DB.ingresos.find(r=>r.lote===l)?.fecha;
+        return `<div class="lote-card">
+          <div class="lote-info">
+            <div class="lote-name">${l}</div>
+            <div class="lote-meta">${fmtDate(fecha)} · ${ing} ingresados · ${sal} distribuidos · <b>${ing-sal} disponibles</b></div>
+          </div>
+          <div class="lote-bar-wrap">
+            <div class="lote-bar-bg"><div class="lote-bar-fill" style="width:${pct}%"></div></div>
+            <div class="lote-pct">${pct}% usado</div>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="empty-state">Sin lotes de ingreso</div>';
+
+  const lotesSal = [...new Set(DB.salidas.map(r => r.lote))];
+  document.getElementById('lotes-sal').innerHTML = lotesSal.length
+    ? lotesSal.map(l => {
+        const rows = DB.salidas.filter(r=>r.lote===l);
+        const total = rows.reduce((a,r)=>a+r.cant, 0);
+        const agentes = [...new Set(rows.map(r=>r.agNombre))];
+        const fecha = rows[0]?.fecha;
+        return `<div class="lote-card">
+          <div class="lote-info">
+            <div class="lote-name">${l}</div>
+            <div class="lote-meta">${fmtDate(fecha)} · <b>${total} ítems</b> · ${agentes.join(', ')}</div>
+          </div>
+          <span class="badge green">Entregado</span>
+        </div>`;
+      }).join('')
+    : '<div class="empty-state">Sin lotes de salida</div>';
+}
+
+// ─── MODALES ─────────────────────────────────────────────────────────────────
+function populateTipoSelect(id) {
+  const sel = document.getElementById(id);
+  const cur = sel.value;
+  sel.innerHTML = DB.tipos.map(t=>`<option value="${t}"${t===cur?' selected':''}>${t}</option>`).join('');
+}
+function populateTallaSelect(id) {
+  const sel = document.getElementById(id);
+  const cur = sel.value;
+  sel.innerHTML = DB.tallas.map(t=>`<option value="${t}"${t===cur?' selected':''}>${t}</option>`).join('');
+}
+
+function openModal(type) {
+  if(type==='ing') {
+    editingIngId = null;
+    document.getElementById('modal-ing-title').innerHTML = '<i class="ti ti-package-import"></i> Registrar ingreso al almacén';
+    document.getElementById('ing-fecha').value = today();
+    document.getElementById('ing-lote').value = genLoteIng();
+    document.getElementById('ing-cant').value = 1;
+    ['ing-color','ing-prov','ing-doc','ing-obs'].forEach(id => document.getElementById(id).value='');
+    populateTipoSelect('ing-tipo');
+    populateTallaSelect('ing-talla');
+    document.getElementById('modal-ing').classList.add('open');
+  } else if(type==='sal') {
+    editingSalId = null;
+    document.getElementById('modal-sal-title').innerHTML = '<i class="ti ti-package-export"></i> Registrar salida del almacén';
+    document.getElementById('sal-fecha').value = today();
+    document.getElementById('sal-lote').value = genLoteSal();
+    document.getElementById('sal-cant').value = 1;
+    ['sal-color','sal-area','sal-loteing','sal-obs','sal-agnombre'].forEach(id => document.getElementById(id).value='');
+    const sel = document.getElementById('sal-agcod');
+    sel.innerHTML = '<option value="">Seleccionar agente...</option>' + DB.agentes.map(a=>`<option value="${a.cod}">${a.nombre} (${a.cod})</option>`).join('');
+    populateTipoSelect('sal-tipo');
+    populateTallaSelect('sal-talla');
+    calcStockDisp();
+    document.getElementById('modal-sal').classList.add('open');
+  } else if(type==='agente') {
+    document.getElementById('ag-cod').value = 'AG-'+String(DB.agentes.length+1).padStart(3,'0');
+    ['ag-nombre','ag-dni','ag-area'].forEach(id => document.getElementById(id).value='');
+    document.getElementById('modal-agente').classList.add('open');
+  }
+}
+
+function closeModal(type) { document.getElementById('modal-'+type).classList.remove('open'); }
+
+document.querySelectorAll('.modal-backdrop').forEach(el => {
+  el.addEventListener('click', e => { if(e.target===el) el.classList.remove('open'); });
+});
+
+function autoFillAgente() {
+  const cod = document.getElementById('sal-agcod').value;
+  const ag = DB.agentes.find(a => a.cod===cod);
+  document.getElementById('sal-agnombre').value = ag ? ag.nombre : '';
+  if(ag) document.getElementById('sal-area').value = ag.area;
+}
+
+function calcStockDisp() {
+  const tipo = document.getElementById('sal-tipo').value;
+  const talla = document.getElementById('sal-talla').value;
+  const color = document.getElementById('sal-color').value;
+  const stock = getStock();
+  const item = stock.find(x => x.tipo===tipo && x.talla===talla && (!color||x.color===color));
+  const disp = item ? item.ing-item.sal : 0;
+  const hint = document.getElementById('stock-disp-hint');
+  if(item) {
+    hint.innerHTML = `<i class="ti ti-package"></i> Stock disponible de <b>${tipo} ${talla}</b>: <b style="color:${disp<=3?'var(--danger)':'var(--success)'}">${disp} unidades</b>`;
+  } else {
+    hint.innerHTML = `<i class="ti ti-info-circle"></i> Sin stock registrado para esta combinación. Verifica los ingresos.`;
+  }
+}
+
+// ─── GUARDAR DATOS ───────────────────────────────────────────────────────────
+function editIngreso(id) {
+  const r = DB.ingresos.find(x => x.id===id);
+  if(!r) return;
+  editingIngId = id;
+  document.getElementById('modal-ing-title').innerHTML = '<i class="ti ti-pencil"></i> Editar ingreso';
+  populateTipoSelect('ing-tipo');
+  populateTallaSelect('ing-talla');
+  document.getElementById('ing-fecha').value = r.fecha;
+  document.getElementById('ing-lote').value = r.lote;
+  document.getElementById('ing-tipo').value = r.tipo;
+  document.getElementById('ing-talla').value = r.talla;
+  document.getElementById('ing-color').value = r.color==='—'?'':r.color;
+  document.getElementById('ing-cant').value = r.cant;
+  document.getElementById('ing-prov').value = r.proveedor==='—'?'':r.proveedor;
+  document.getElementById('ing-doc').value = r.doc==='—'?'':r.doc;
+  document.getElementById('ing-obs').value = r.obs||'';
+  document.getElementById('modal-ing').classList.add('open');
+}
+
+function saveIngreso() {
+  const fecha = document.getElementById('ing-fecha').value;
+  const lote = document.getElementById('ing-lote').value.trim();
+  const cant = parseInt(document.getElementById('ing-cant').value)||0;
+  if(!fecha || !lote || cant<1) { toast('Completa los campos obligatorios', 'err'); return; }
+  const data = {
+    fecha, lote,
+    tipo: document.getElementById('ing-tipo').value,
+    talla: document.getElementById('ing-talla').value,
+    color: document.getElementById('ing-color').value||'—',
+    cant,
+    proveedor: document.getElementById('ing-prov').value||'—',
+    doc: document.getElementById('ing-doc').value||'—',
+    obs: document.getElementById('ing-obs').value
+  };
+  if(editingIngId !== null) {
+    const idx = DB.ingresos.findIndex(x => x.id===editingIngId);
+    DB.ingresos[idx] = { id: editingIngId, ...data };
+    editingIngId = null;
+    toast('Ingreso actualizado correctamente', 'ok');
+  } else {
+    DB.ingresos.push({ id: DB.nextIng++, ...data });
+    toast('Ingreso registrado correctamente');
+  }
+  saveDB();
+  closeModal('ing');
+  renderDash();
+  renderIngresos();
+}
+
+function editSalida(id) {
+  const r = DB.salidas.find(x => x.id===id);
+  if(!r) return;
+  editingSalId = id;
+  document.getElementById('modal-sal-title').innerHTML = '<i class="ti ti-pencil"></i> Editar salida';
+  populateTipoSelect('sal-tipo');
+  populateTallaSelect('sal-talla');
+  const sel = document.getElementById('sal-agcod');
+  sel.innerHTML = '<option value="">Seleccionar agente...</option>' + DB.agentes.map(a=>`<option value="${a.cod}"${a.cod===r.agCod?' selected':''}>${a.nombre} (${a.cod})</option>`).join('');
+  document.getElementById('sal-fecha').value = r.fecha;
+  document.getElementById('sal-lote').value = r.lote;
+  document.getElementById('sal-agcod').value = r.agCod;
+  document.getElementById('sal-agnombre').value = r.agNombre;
+  document.getElementById('sal-tipo').value = r.tipo;
+  document.getElementById('sal-talla').value = r.talla;
+  document.getElementById('sal-color').value = r.color==='—'?'':r.color;
+  document.getElementById('sal-cant').value = r.cant;
+  document.getElementById('sal-area').value = r.area==='—'?'':r.area;
+  document.getElementById('sal-loteing').value = r.loteIng==='—'?'':r.loteIng;
+  document.getElementById('sal-obs').value = r.obs||'';
+  calcStockDisp();
+  document.getElementById('modal-sal').classList.add('open');
+}
+
+function saveSalida() {
+  const cant = parseInt(document.getElementById('sal-cant').value)||0;
+  const tipo = document.getElementById('sal-tipo').value;
+  const talla = document.getElementById('sal-talla').value;
+  const color = document.getElementById('sal-color').value;
+  const cod = document.getElementById('sal-agcod').value;
+  if(!cod) { toast('Selecciona un agente', 'err'); return; }
+  const stock = getStock();
+  const item = stock.find(x => x.tipo===tipo && x.talla===talla);
+  let disp = item ? item.ing-item.sal : 0;
+  if(editingSalId !== null) {
+    const orig = DB.salidas.find(x => x.id===editingSalId);
+    if(orig && orig.tipo===tipo && orig.talla===talla) disp += orig.cant;
+  }
+  if(cant > disp) { toast(`Stock insuficiente: solo hay ${disp} uds. de ${tipo} ${talla}`, 'err'); return; }
+  const fecha = document.getElementById('sal-fecha').value;
+  const lote = document.getElementById('sal-lote').value.trim();
+  if(!fecha || !lote || cant<1) { toast('Completa los campos obligatorios', 'err'); return; }
+  const ag = DB.agentes.find(a => a.cod===cod);
+  const data = {
+    fecha, lote, agCod: cod,
+    agNombre: ag ? ag.nombre : document.getElementById('sal-agnombre').value,
+    tipo, talla, color: color||'—', cant,
+    area: document.getElementById('sal-area').value||'—',
+    loteIng: document.getElementById('sal-loteing').value||'—',
+    obs: document.getElementById('sal-obs').value
+  };
+  if(editingSalId !== null) {
+    const idx = DB.salidas.findIndex(x => x.id===editingSalId);
+    DB.salidas[idx] = { id: editingSalId, ...data };
+    editingSalId = null;
+    toast('Salida actualizada correctamente');
+  } else {
+    DB.salidas.push({ id: DB.nextSal++, ...data });
+    toast('Salida registrada correctamente');
+  }
+  saveDB();
+  closeModal('sal');
+  renderDash();
+  renderSalidas();
+}
+
+function saveAgente() {
+  const cod = document.getElementById('ag-cod').value.trim();
+  const nombre = document.getElementById('ag-nombre').value.trim();
+  if(!cod || !nombre) { toast('Código y nombre son obligatorios', 'err'); return; }
+  if(DB.agentes.find(a => a.cod===cod)) { toast('Ya existe un agente con ese código', 'err'); return; }
+  DB.agentes.push({ cod, nombre, dni: document.getElementById('ag-dni').value, area: document.getElementById('ag-area').value });
+  saveDB();
+  closeModal('agente');
+  toast('Agente registrado correctamente');
+  updateAgenteSelect();
+}
+
+// ─── ELIMINAR ────────────────────────────────────────────────────────────────
+function delIngreso(id) {
+  if(!confirm('¿Eliminar este ingreso? Esta acción no se puede deshacer.')) return;
+  DB.ingresos = DB.ingresos.filter(r => r.id!==id);
+  saveDB(); renderIngresos(); renderDash(); toast('Ingreso eliminado');
+}
+function delSalida(id) {
+  if(!confirm('¿Eliminar esta salida? Esta acción no se puede deshacer.')) return;
+  DB.salidas = DB.salidas.filter(r => r.id!==id);
+  saveDB(); renderSalidas(); renderDash(); toast('Salida eliminada');
+}
+
+// ─── CONFIGURACIÓN DE LISTAS ─────────────────────────────────────────────────
+function renderConfig() {
+  document.getElementById('list-tipos').innerHTML = DB.tipos.map((t,i)=>
+    `<div class="tag-item">${t}<button onclick="removeTipo(${i})" title="Eliminar"><i class="ti ti-x"></i></button></div>`
+  ).join('');
+  document.getElementById('list-tallas').innerHTML = DB.tallas.map((t,i)=>
+    `<div class="tag-item">${t}<button onclick="removeTalla(${i})" title="Eliminar"><i class="ti ti-x"></i></button></div>`
+  ).join('');
+}
+
+function addTipo() {
+  const val = document.getElementById('new-tipo').value.trim();
+  if(!val) return;
+  if(DB.tipos.includes(val)) { toast('Ese tipo ya existe', 'err'); return; }
+  DB.tipos.push(val);
+  document.getElementById('new-tipo').value = '';
+  saveDB(); renderConfig(); toast(`"${val}" agregado`);
+}
+
+function removeTipo(i) {
+  const nombre = DB.tipos[i];
+  if(!confirm(`¿Eliminar el tipo "${nombre}"?`)) return;
+  DB.tipos.splice(i, 1);
+  saveDB(); renderConfig(); toast(`"${nombre}" eliminado`);
+}
+
+function addTalla() {
+  const val = document.getElementById('new-talla').value.trim();
+  if(!val) return;
+  if(DB.tallas.includes(val)) { toast('Esa talla ya existe', 'err'); return; }
+  DB.tallas.push(val);
+  document.getElementById('new-talla').value = '';
+  saveDB(); renderConfig(); toast(`Talla "${val}" agregada`);
+}
+
+function removeTalla(i) {
+  const nombre = DB.tallas[i];
+  if(!confirm(`¿Eliminar la talla "${nombre}"?`)) return;
+  DB.tallas.splice(i, 1);
+  saveDB(); renderConfig(); toast(`Talla "${nombre}" eliminada`);
+}
+
+// ─── EXPORTAR EXCEL ───────────────────────────────────────────────────────────
+function applyHeaderStyle(ws, range) {
+  for(let C = range.s.c; C <= range.e.c; C++) {
+    const cell = ws[XLSX.utils.encode_cell({r: range.s.r, c: C})];
+    if(cell) {
+      cell.s = { font:{bold:true}, fill:{fgColor:{rgb:'1E3D2A'}}, alignment:{horizontal:'center'} };
+    }
+  }
+}
+
+function exportKardexExcel() {
+  const cod = document.getElementById('selectAgente').value;
+  if(!cod) { toast('Selecciona un agente primero', 'err'); return; }
+  const ag = DB.agentes.find(a => a.cod===cod);
+  const rows = DB.salidas.filter(r => r.agCod===cod);
+  const total = rows.reduce((a,r)=>a+r.cant,0);
+
+  const wsData = [
+    ['KARDEX DE DOTACIÓN DE UNIFORMES'],
+    [],
+    ['Agente:', ag.nombre, '', 'Código:', ag.cod],
+    ['DNI:', ag.dni||'—', '', 'Área:', ag.area||'—'],
+    ['Total ítems entregados:', total],
+    [],
+    ['Fecha','Lote Salida','Uniforme','Talla','Color','Cantidad','Área / Puesto','Lote Origen','Observaciones'],
+    ...rows.map(r=>[r.fecha, r.lote, r.tipo, r.talla, r.color, r.cant, r.area, r.loteIng, r.obs||''])
+  ];
+
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols'] = [14,14,22,8,14,10,20,14,22].map(w=>({wch:w}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, `Kardex ${ag.cod}`);
+  XLSX.writeFile(wb, `kardex_${ag.cod}_${today()}.xlsx`);
+  toast('Kardex exportado a Excel');
+}
+
+function exportExcelIngresos() {
+  const wsData = [
+    ['REGISTRO DE INGRESOS AL ALMACÉN'],
+    [],
+    ['#','Fecha','Lote','Tipo de Uniforme','Talla','Color','Cantidad','Proveedor','Documento','Observaciones'],
+    ...DB.ingresos.map(r=>[r.id, r.fecha, r.lote, r.tipo, r.talla, r.color, r.cant, r.proveedor, r.doc, r.obs||''])
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols'] = [5,12,12,22,8,14,10,20,16,22].map(w=>({wch:w}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Ingresos');
+  XLSX.writeFile(wb, `ingresos_uniformes_${today()}.xlsx`);
+  toast('Ingresos exportados a Excel');
+}
+
+function exportExcelSalidas() {
+  const wsData = [
+    ['REGISTRO DE SALIDAS DEL ALMACÉN'],
+    [],
+    ['#','Fecha','Lote Salida','Agente','Código','Uniforme','Talla','Color','Cantidad','Área','Lote Origen','Observaciones'],
+    ...DB.salidas.map(r=>[r.id, r.fecha, r.lote, r.agNombre, r.agCod, r.tipo, r.talla, r.color, r.cant, r.area, r.loteIng, r.obs||''])
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols'] = [5,12,12,22,8,22,8,14,10,18,12,22].map(w=>({wch:w}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Salidas');
+  XLSX.writeFile(wb, `salidas_uniformes_${today()}.xlsx`);
+  toast('Salidas exportadas a Excel');
+}
+
+function exportExcelGeneral() {
+  const wb = XLSX.utils.book_new();
+
+  // Hoja Ingresos
+  const wsIng = XLSX.utils.aoa_to_sheet([
+    ['#','Fecha','Lote','Tipo de Uniforme','Talla','Color','Cantidad','Proveedor','Documento','Observaciones'],
+    ...DB.ingresos.map(r=>[r.id, r.fecha, r.lote, r.tipo, r.talla, r.color, r.cant, r.proveedor, r.doc, r.obs||''])
+  ]);
+  wsIng['!cols'] = [5,12,12,22,8,14,10,20,16,22].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, wsIng, 'Ingresos');
+
+  // Hoja Salidas
+  const wsSal = XLSX.utils.aoa_to_sheet([
+    ['#','Fecha','Lote Salida','Agente','Código','Uniforme','Talla','Color','Cantidad','Área','Lote Origen','Observaciones'],
+    ...DB.salidas.map(r=>[r.id, r.fecha, r.lote, r.agNombre, r.agCod, r.tipo, r.talla, r.color, r.cant, r.area, r.loteIng, r.obs||''])
+  ]);
+  wsSal['!cols'] = [5,12,12,22,8,22,8,14,10,18,12,22].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, wsSal, 'Salidas');
+
+  // Hoja Stock
+  const stock = getStock();
+  const wsStock = XLSX.utils.aoa_to_sheet([
+    ['Uniforme','Talla','Color','Ingresos','Salidas','Disponible','Estado'],
+    ...stock.map(r=>{const d=r.ing-r.sal;return[r.tipo,r.talla,r.color,r.ing,r.sal,d,d===0?'Sin stock':d<=3?'Reponer':'OK'];})
+  ]);
+  wsStock['!cols'] = [22,8,14,10,10,10,10].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, wsStock, 'Stock');
+
+  // Hoja Agentes
+  const wsAg = XLSX.utils.aoa_to_sheet([
+    ['Código','Nombre','DNI','Área'],
+    ...DB.agentes.map(a=>[a.cod, a.nombre, a.dni||'', a.area||''])
+  ]);
+  wsAg['!cols'] = [10,24,12,20].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb, wsAg, 'Agentes');
+
+  XLSX.writeFile(wb, `control_uniformes_${today()}.xlsx`);
+  toast('Exportación completa a Excel');
+}
+
+// ─── EXPORTAR CSV (legacy) ────────────────────────────────────────────────────
+function exportCSV() {
+  const rows = [['Tipo','Fecha','Lote','Uniforme','Talla','Color','Cantidad','Info1','Info2','Obs']];
+  DB.ingresos.forEach(r => rows.push(['INGRESO',r.fecha,r.lote,r.tipo,r.talla,r.color,r.cant,r.proveedor,r.doc,r.obs]));
+  DB.salidas.forEach(r => rows.push(['SALIDA',r.fecha,r.lote,r.tipo,r.talla,r.color,r.cant,r.agNombre+' ('+r.agCod+')',r.loteIng,r.obs]));
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csv);
+  a.download = 'uniformes_' + today() + '.csv';
+  a.click();
+  toast('CSV exportado correctamente');
+}
+
+// INICIO
+renderDash();
+</script>
+</body>
+</html>
